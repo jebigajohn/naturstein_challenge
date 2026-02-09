@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 
 type Service = {
@@ -18,8 +18,15 @@ type Category = {
   services: Service[];
 };
 
+type Employee = {
+  id: number;
+  name: string;
+  profession: string;
+};
+
 type BookingForm = {
   serviceId: number;
+  employeeId: number | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -28,16 +35,32 @@ type BookingForm = {
   notes: string;
 };
 
-const STEPS = ["Kategorie", "Dienstleistung", "Termin", "Bestätigung"];
+const STEPS = ["Kategorie", "Dienstleistung", "Mitarbeiter", "Termin", "Bestätigung"];
+
+const ALL_SLOTS = [
+  "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+  "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00",
+];
+
+function timeToMinutes(time: string): number {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
 
 export default function BookingPage() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+  const [blockedSlots, setBlockedSlots] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [form, setForm] = useState<BookingForm>({
     serviceId: 0,
+    employeeId: null,
     customerName: "",
     customerEmail: "",
     customerPhone: "",
@@ -48,13 +71,47 @@ export default function BookingPage() {
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    fetch("/api/categories")
-      .then((r) => r.json())
-      .then((data) => {
-        setCategories(data);
-        setLoading(false);
-      });
+    Promise.all([
+      fetch("/api/categories").then((r) => r.json()),
+      fetch("/api/employees").then((r) => r.json()),
+    ]).then(([cats, emps]) => {
+      setCategories(cats);
+      setEmployees(emps);
+      setLoading(false);
+    });
   }, []);
+
+  const fetchBlockedSlots = useCallback(
+    async (date: string, employeeId: number | null) => {
+      if (!date) return;
+      const params = new URLSearchParams({ date });
+      if (employeeId) params.set("employeeId", String(employeeId));
+      const res = await fetch(`/api/appointments?${params}`);
+      const data = await res.json();
+      setBlockedSlots(data.blockedSlots || []);
+    },
+    []
+  );
+
+  // Check if a slot is available considering service duration
+  const isSlotAvailable = useCallback(
+    (slot: string) => {
+      if (!selectedService) return true;
+      const slotStart = timeToMinutes(slot);
+      const slotEnd = slotStart + selectedService.durationMinutes;
+      // Check if any blocked slot falls within [slotStart, slotEnd)
+      for (const blocked of blockedSlots) {
+        const blockedMin = timeToMinutes(blocked);
+        if (blockedMin >= slotStart && blockedMin < slotEnd) {
+          return false;
+        }
+      }
+      // Also check if the service would extend past 16:30 (end of day)
+      if (slotEnd > timeToMinutes("16:30")) return false;
+      return true;
+    },
+    [blockedSlots, selectedService]
+  );
 
   const selectCategory = (cat: Category) => {
     setSelectedCategory(cat);
@@ -67,18 +124,70 @@ export default function BookingPage() {
     setStep(2);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
+  const selectEmployee = (emp: Employee | null) => {
+    setSelectedEmployee(emp);
+    setForm((f) => ({ ...f, employeeId: emp?.id || null }));
     setStep(3);
+  };
+
+  const handleDateChange = (date: string) => {
+    setForm((f) => ({ ...f, date, startTime: "" }));
+    fetchBlockedSlots(date, form.employeeId);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setSubmitError("");
+
+    try {
+      const res = await fetch("/api/appointments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          serviceId: form.serviceId,
+          employeeId: form.employeeId,
+          customerName: form.customerName,
+          customerEmail: form.customerEmail,
+          customerPhone: form.customerPhone,
+          date: form.date,
+          startTime: form.startTime,
+          notes: form.notes,
+        }),
+      });
+
+      if (res.status === 409) {
+        const data = await res.json();
+        setSubmitError(data.error);
+        setSubmitting(false);
+        return;
+      }
+
+      if (!res.ok) {
+        setSubmitError("Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.");
+        setSubmitting(false);
+        return;
+      }
+
+      setSubmitted(true);
+      setStep(4);
+    } catch {
+      setSubmitError("Verbindungsfehler. Bitte versuchen Sie es erneut.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const reset = () => {
     setStep(0);
     setSelectedCategory(null);
     setSelectedService(null);
+    setSelectedEmployee(null);
+    setBlockedSlots([]);
+    setSubmitError("");
     setForm({
       serviceId: 0,
+      employeeId: null,
       customerName: "",
       customerEmail: "",
       customerPhone: "",
@@ -142,19 +251,23 @@ export default function BookingPage() {
 
       <main className="max-w-4xl mx-auto px-6 pb-16 flex-1">
         {submitted ? (
+          /* Confirmation */
           <div className="bg-white rounded-lg shadow-sm border border-stone-200 p-8 text-center">
             <div className="w-16 h-16 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
               &#10003;
             </div>
             <h2 className="text-2xl font-serif font-semibold text-stone-800 mb-2">
-              Vielen Dank für Ihre Anfrage
+              Ihr Termin ist bestätigt
             </h2>
             <p className="text-stone-600 mb-6">
-              Wir haben Ihre Terminanfrage erhalten und werden uns in Kürze bei Ihnen melden.
+              Vielen Dank! Wir freuen uns auf Ihren Besuch.
             </p>
             <div className="bg-stone-50 rounded-lg p-5 inline-block text-left text-sm space-y-2 mb-6">
               <p><span className="font-medium text-stone-700">Dienstleistung:</span> {selectedService?.name}</p>
               <p><span className="font-medium text-stone-700">Dauer:</span> {selectedService?.durationMinutes} Min.</p>
+              {selectedEmployee && (
+                <p><span className="font-medium text-stone-700">Mitarbeiter:</span> {selectedEmployee.name}</p>
+              )}
               <p><span className="font-medium text-stone-700">Datum:</span> {new Date(form.date).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
               <p><span className="font-medium text-stone-700">Uhrzeit:</span> {form.startTime} Uhr</p>
               <hr className="border-stone-200" />
@@ -177,6 +290,7 @@ export default function BookingPage() {
             </div>
           </div>
         ) : step === 0 ? (
+          /* Step 1: Category */
           <div>
             <h2 className="text-2xl font-serif font-semibold text-stone-800 mb-2 text-center">
               Wählen Sie einen Bereich
@@ -203,6 +317,7 @@ export default function BookingPage() {
             </div>
           </div>
         ) : step === 1 ? (
+          /* Step 2: Service */
           <div>
             <button
               onClick={() => setStep(0)}
@@ -239,10 +354,46 @@ export default function BookingPage() {
               ))}
             </div>
           </div>
-        ) : (
+        ) : step === 2 ? (
+          /* Step 3: Employee */
           <div>
             <button
               onClick={() => setStep(1)}
+              className="text-sm text-stone-500 hover:text-stone-700 mb-4 inline-block"
+            >
+              &larr; Zurück
+            </button>
+            <h2 className="text-2xl font-serif font-semibold text-stone-800 mb-2 text-center">
+              Mitarbeiter wählen
+            </h2>
+            <p className="text-stone-500 text-center mb-8">
+              Bei wem möchten Sie Ihren Termin wahrnehmen?
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2 max-w-2xl mx-auto">
+              <button
+                onClick={() => selectEmployee(null)}
+                className="bg-white rounded-lg shadow-sm border border-stone-200 p-5 text-left hover:border-stone-400 hover:shadow transition-all"
+              >
+                <h3 className="font-semibold text-stone-800">Keine Präferenz</h3>
+                <p className="text-sm text-stone-500 mt-1">Nächster verfügbarer Mitarbeiter</p>
+              </button>
+              {employees.map((emp) => (
+                <button
+                  key={emp.id}
+                  onClick={() => selectEmployee(emp)}
+                  className="bg-white rounded-lg shadow-sm border border-stone-200 p-5 text-left hover:border-stone-400 hover:shadow transition-all"
+                >
+                  <h3 className="font-semibold text-stone-800">{emp.name}</h3>
+                  <p className="text-sm text-stone-500 mt-1">{emp.profession}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          /* Step 4: Date/Time + Contact */
+          <div>
+            <button
+              onClick={() => setStep(2)}
               className="text-sm text-stone-500 hover:text-stone-700 mb-4 inline-block"
             >
               &larr; Zurück
@@ -252,6 +403,9 @@ export default function BookingPage() {
             </h2>
             <p className="text-stone-500 text-center mb-8">
               <span className="font-medium text-stone-700">{selectedService?.name}</span> — {selectedService?.durationMinutes} Min.
+              {selectedEmployee && (
+                <span className="text-stone-500"> — mit {selectedEmployee.name}</span>
+              )}
             </p>
             <form
               onSubmit={handleSubmit}
@@ -267,7 +421,7 @@ export default function BookingPage() {
                     required
                     min={minDate}
                     value={form.date}
-                    onChange={(e) => setForm({ ...form, date: e.target.value })}
+                    onChange={(e) => handleDateChange(e.target.value)}
                     className="w-full border border-stone-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   />
                 </div>
@@ -282,11 +436,14 @@ export default function BookingPage() {
                     className="w-full border border-stone-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400"
                   >
                     <option value="">Bitte wählen</option>
-                    {["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00"].map(
-                      (t) => (
-                        <option key={t} value={t}>{t} Uhr</option>
-                      )
-                    )}
+                    {ALL_SLOTS.map((t) => {
+                      const available = isSlotAvailable(t);
+                      return (
+                        <option key={t} value={t} disabled={!available}>
+                          {t} Uhr{!available ? " — belegt" : ""}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               </div>
@@ -342,16 +499,19 @@ export default function BookingPage() {
                   placeholder="Gibt es etwas, das wir im Vorfeld wissen sollten?"
                 />
               </div>
+              {submitError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">
+                  {submitError}
+                </div>
+              )}
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full bg-stone-700 text-white py-3 rounded hover:bg-stone-600 font-medium"
+                  disabled={submitting}
+                  className="w-full bg-stone-700 text-white py-3 rounded hover:bg-stone-600 font-medium disabled:opacity-50"
                 >
-                  Termin anfragen
+                  {submitting ? "Wird gebucht..." : "Termin buchen"}
                 </button>
-                <p className="text-xs text-stone-400 mt-2 text-center">
-                  Wir bestätigen Ihren Termin per E-Mail.
-                </p>
               </div>
             </form>
           </div>

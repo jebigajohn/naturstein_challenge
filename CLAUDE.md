@@ -13,7 +13,7 @@ Appointment booking system for Naturstein Valentin (gravestone/memorial company)
 docker compose up -d                           # Start MariaDB
 DATABASE_URL="mysql://root:rootpassword@localhost:3306/naturstein" npx prisma migrate dev  # Run migrations (requires root)
 npx prisma generate                            # Generate Prisma client (required before dev)
-npx prisma db seed                             # Seed categories & services
+npx prisma db seed                             # Seed categories, services & employees
 
 # Development
 npm run dev                                    # Start dev server (localhost:3000)
@@ -27,18 +27,28 @@ npm run lint                                   # ESLint
 
 **Data flow**: All pages are `"use client"` components that fetch from API routes. No server components or server actions are used.
 
-**Database connection** uses Prisma 7's driver adapter pattern — `PrismaMariaDb` from `@prisma/adapter-mariadb` takes a `mariadb://` connection string. The singleton in `src/lib/prisma.ts` is the single import point for all API routes.
+**Database connection** uses Prisma 7's driver adapter pattern — `PrismaMariaDb` from `@prisma/adapter-mariadb`. The singleton in `src/lib/prisma.ts` builds the connection string from `MARIADB_URL` or individual `DB_*` env vars (with local defaults).
 
-**Two database URLs are required**: `DATABASE_URL` (mysql:// scheme, for Prisma Migrate CLI) and `MARIADB_URL` (mariadb:// scheme, for the runtime driver adapter).
+**Environment variables**:
+- `DATABASE_URL` (mysql:// scheme) — used by Prisma Migrate CLI
+- `MARIADB_URL` (mariadb:// scheme) — runtime driver adapter (preferred)
+- `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` — fallback individual params for deployment
 
 ### Key paths
 
 - `src/lib/prisma.ts` — Prisma singleton (import `prisma` from here)
 - `src/generated/prisma/` — Generated Prisma client (gitignored, regenerate with `npx prisma generate`)
-- `prisma/schema.prisma` — Three models: Category → Service → Appointment (cascade deletes)
-- `src/app/api/` — REST routes for categories and services (GET/POST on collection, GET/PUT/DELETE on `[id]`)
-- `src/app/page.tsx` — Public 4-step booking wizard
+- `prisma/schema.prisma` — Four models: Category → Service → Appointment ← Employee (cascade deletes on service, SetNull on employee)
+- `src/app/api/` — REST routes for categories, services, employees, and appointments
+- `src/app/page.tsx` — Public 5-step booking wizard (Category → Service → Employee → Date/Time → Confirmation)
 - `src/app/admin/page.tsx` — Admin dashboard with category/service management
+
+### Booking Flow
+
+1. Select category → 2. Select service → 3. Select employee (or "Keine Präferenz") → 4. Pick date/time (blocked slots shown) → 5. Confirmation
+- Appointments are saved with status `"confirmed"` via POST `/api/appointments`
+- Conflict detection prevents double-booking the same employee at overlapping times
+- Blocked slots are fetched via GET `/api/appointments?date=YYYY-MM-DD&employeeId=N`
 
 ## Prisma 7 Specifics
 
@@ -48,3 +58,9 @@ npm run lint                                   # ESLint
 - Migrations require root DB credentials for shadow database creation
 - Seed script uses `node --import tsx` (configured in `prisma.config.ts`)
 - Next.js 16 dynamic route params must be awaited: `const { id } = await params`
+
+## Deployment (Vercel + Railway)
+
+- **Database**: Railway MySQL — set `DATABASE_URL` (mysql://) and individual `DB_*` params
+- **App**: Vercel — auto-detects Next.js, set env vars in project settings
+- The `@prisma/adapter-mariadb` is MySQL-compatible and works with Railway MySQL

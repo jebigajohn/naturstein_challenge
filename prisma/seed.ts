@@ -2,13 +2,26 @@ import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
-const adapter = new PrismaMariaDb("mariadb://naturstein:naturstein@localhost:3306/naturstein");
+function getConnectionString(): string {
+  if (process.env.MARIADB_URL) {
+    return process.env.MARIADB_URL;
+  }
+  const host = process.env.DB_HOST || "localhost";
+  const port = process.env.DB_PORT || "3306";
+  const user = process.env.DB_USER || "naturstein";
+  const password = process.env.DB_PASSWORD || "naturstein";
+  const database = process.env.DB_NAME || "naturstein";
+  return `mariadb://${user}:${password}@${host}:${port}/${database}`;
+}
+
+const adapter = new PrismaMariaDb(getConnectionString());
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
   await prisma.appointment.deleteMany();
   await prisma.service.deleteMany();
   await prisma.category.deleteMany();
+  await prisma.employee.deleteMany();
 
   const beratung = await prisma.category.create({
     data: {
@@ -78,6 +91,15 @@ async function main() {
         durationMinutes: 30,
         price: 0,
       },
+    ],
+  });
+
+  await prisma.employee.createMany({
+    data: [
+      { name: "Klaus Steinmeier", profession: "Steinmetzmeister" },
+      { name: "Helga Brunnhofer", profession: "Grabgestalterin" },
+      { name: "Friedrich Marbach", profession: "Steinbildhauer" },
+      { name: "Renate Waldstein", profession: "Beraterin für Grabmale" },
     ],
   });
 

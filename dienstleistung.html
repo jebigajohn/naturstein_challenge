@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dienstleistung auswählen (Checkbox ganze Karte)</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #f6f7f8;
+        color: #333;
+    }
+
+    .flex-page-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    h1.flex-title {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    .flex-breadcrumbs {
+        margin-bottom: 20px;
+        font-size: 0.9em;
+    }
+
+    .flex-breadcrumbs span {
+        cursor: pointer;
+        color: #007BFF;
+    }
+
+    .flex-breadcrumbs span:not(:last-child)::after {
+        content: " > ";
+        color: #555;
+    }
+
+    .flex-service-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 20px;
+    }
+
+    .flex-service-card {
+        display: flex;
+        align-items: center;
+        padding: 15px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+
+    .flex-service-card:hover {
+        transform: translateY(-4px);
+    }
+
+    .flex-checkbox {
+        margin-right: 15px;
+        transform: scale(1.3);
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .flex-service-content {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .flex-service-name {
+        font-size: 1.2em;
+        margin: 0 0 6px;
+    }
+
+    .flex-service-description {
+        font-size: 0.9em;
+        color: #666;
+        margin-bottom: 6px;
+    }
+
+    .flex-service-meta {
+        font-size: 0.9em;
+        color: #444;
+        font-weight: bold;
+    }
+
+    .flex-selected-list {
+        margin-top: 20px;
+        padding: 10px;
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+    }
+
+    .flex-selected-list h3 {
+        margin-top: 0;
+        font-size: 1em;
+        margin-bottom: 10px;
+    }
+
+    .flex-confirm-btn {
+        margin-top: 10px;
+        padding: 10px 20px;
+        font-size: 1em;
+        cursor: pointer;
+        background-color: #007BFF;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        margin-right: 10px;
+    }
+
+    .flex-confirm-btn:hover {
+        background-color: #0056b3;
+    }
+
+    .flex-clear-btn {
+        margin-top: 10px;
+        padding: 10px 20px;
+        font-size: 1em;
+        cursor: pointer;
+        background-color: #dc3545;
+        color: white;
+        border: none;
+        border-radius: 6px;
+    }
+
+    .flex-clear-btn:hover {
+        background-color: #c82333;
+    }
+
+    .flex-selected-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px;
+        margin-bottom: 5px;
+        background: #f8f9fa;
+        border-radius: 5px;
+    }
+
+    .flex-remove-btn {
+        background: #dc3545;
+        color: white;
+        border: none;
+        border-radius: 3px;
+        padding: 3px 10px;
+        cursor: pointer;
+        font-size: 0.9em;
+        margin-left: 10px;
+    }
+
+    .flex-remove-btn:hover {
+        background: #c82333;
+    }
+
+    .flex-employee-card {
+        display: flex;
+        align-items: center;
+        padding: 20px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .flex-employee-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .flex-employee-checkbox {
+        margin-right: 20px;
+        transform: scale(1.3);
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .flex-employee-info {
+        display: flex;
+        align-items: center;
+        flex: 1;
+    }
+
+    .flex-employee-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5em;
+        font-weight: bold;
+        margin-right: 15px;
+        flex-shrink: 0;
+    }
+
+    .flex-employee-details {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .flex-employee-name {
+        font-size: 1.2em;
+        font-weight: bold;
+        margin-bottom: 3px;
+    }
+
+    .flex-employee-title {
+        font-size: 0.9em;
+        color: #666;
+        margin-bottom: 5px;
+    }
+
+    .flex-employee-specialties {
+        font-size: 0.85em;
+        color: #888;
+    }
+
+    .flex-back-btn {
+        padding: 10px 20px;
+        font-size: 1em;
+        cursor: pointer;
+        background-color: #6c757d;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        margin-right: 10px;
+    }
+
+    .flex-back-btn:hover {
+        background-color: #5a6268;
+    }
+
+    .flex-step-container {
+        display: none;
+    }
+
+    .flex-step-container.active {
+        display: block;
+    }
+
+    .flex-calendar-container {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+
+    .flex-calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .flex-calendar-nav-btn {
+        padding: 8px 16px;
+        background: #007BFF;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    .flex-calendar-nav-btn:hover {
+        background: #0056b3;
+    }
+
+    .flex-calendar-title {
+        font-size: 1.3em;
+        font-weight: bold;
+    }
+
+    .flex-view-toggle {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .flex-view-btn {
+        padding: 8px 16px;
+        background: #e9ecef;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    .flex-view-btn.active {
+        background: #007BFF;
+        color: white;
+    }
+
+    .flex-timeslot-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .flex-timeslot {
+        display: flex;
+        align-items: center;
+        padding: 12px;
+        background: #f8f9fa;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .flex-timeslot.available {
+        background: #d4edda;
+        border: 2px solid #c3e6cb;
+    }
+
+    .flex-timeslot.available:hover {
+        background: #c3e6cb;
+        transform: translateX(5px);
+    }
+
+    .flex-timeslot.blocked {
+        background: #f8d7da;
+        border: 2px solid #f5c6cb;
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .flex-timeslot-checkbox {
+        margin-right: 15px;
+        transform: scale(1.3);
+        cursor: pointer;
+    }
+
+    .flex-timeslot.blocked .flex-timeslot-checkbox {
+        cursor: not-allowed;
+    }
+
+    .flex-timeslot-time {
+        font-weight: bold;
+        font-size: 1.1em;
+    }
+
+    .flex-month-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 10px;
+    }
+
+    .flex-month-day {
+        aspect-ratio: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f8f9fa;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.2s;
+    }
+
+    .flex-month-day.has-slots {
+        background: #d4edda;
+        border: 2px solid #28a745;
+    }
+
+    .flex-month-day.has-slots:hover {
+        background: #c3e6cb;
+        transform: scale(1.05);
+    }
+
+    .flex-month-day.no-slots {
+        background: #f8d7da;
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    .flex-month-day.empty {
+        background: transparent;
+        cursor: default;
+    }
+
+    .flex-month-weekday {
+        text-align: center;
+        font-weight: bold;
+        padding: 10px;
+        color: #666;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="flex-page-container">
+    <!-- Schritt 1: Dienstleistungen auswählen -->
+    <div id="step-services" class="flex-step-container active">
+        <h1 class="flex-title">Bitte wählen Sie eine Dienstleistung</h1>
+        <div id="breadcrumbs" class="flex-breadcrumbs"></div>
+        <div id="service-list" class="flex-service-list"></div>
+        <div id="selected-services" class="flex-selected-list" style="display:none;">
+            <h3>Ausgewählte Dienstleistungen:</h3>
+            <div id="selected-list"></div>
+            <button id="confirm-selection" class="flex-confirm-btn">Auswahl bestätigen</button>
+            <button id="clear-selection" class="flex-clear-btn">Alle entfernen</button>
+        </div>
+    </div>
+
+    <!-- Schritt 2: Mitarbeiter auswählen -->
+    <div id="step-employee" class="flex-step-container">
+        <h1 class="flex-title">Bitte wählen Sie einen Mitarbeiter</h1>
+        
+        <div id="employee-list" class="flex-service-list"></div>
+        
+        <!-- Gewählte Dienstleistungen anzeigen -->
+        <div id="selected-services-summary" class="flex-selected-list" style="display:block; margin-top: 20px;">
+            <h3>Ihre gewählten Dienstleistungen:</h3>
+            <div id="services-summary-list"></div>
+        </div>
+        
+        <div style="margin-top: 20px; text-align: center;">
+            <button id="back-to-services" class="flex-back-btn">Zurück</button>
+            <button id="confirm-employee" class="flex-confirm-btn">Weiter</button>
+        </div>
+    </div>
+
+    <!-- Schritt 3: Termin auswählen -->
+    <div id="step-appointment" class="flex-step-container">
+        <h1 class="flex-title">Bitte wählen Sie einen Termin</h1>
+        
+        <!-- Zusammenfassung -->
+        <div class="flex-selected-list" style="display:block; margin-bottom: 20px;">
+            <h3>Ihre Auswahl:</h3>
+            <div id="appointment-summary"></div>
+        </div>
+
+        <!-- Ansicht umschalten -->
+        <div class="flex-view-toggle">
+            <button id="view-day" class="flex-view-btn active">Tagesansicht</button>
+            <button id="view-month" class="flex-view-btn">Monatsansicht</button>
+        </div>
+
+        <!-- Kalender Container -->
+        <div id="calendar-container" class="flex-calendar-container">
+            <!-- Tagesansicht -->
+            <div id="day-view" style="display: block;">
+                <div class="flex-calendar-header">
+                    <button id="prev-day" class="flex-calendar-nav-btn">← Vorheriger Tag</button>
+                    <div id="current-day-title" class="flex-calendar-title"></div>
+                    <button id="next-day" class="flex-calendar-nav-btn">Nächster Tag →</button>
+                </div>
+                <div id="timeslot-list" class="flex-timeslot-list"></div>
+            </div>
+
+            <!-- Monatsansicht -->
+            <div id="month-view" style="display: none;">
+                <div class="flex-calendar-header">
+                    <button id="prev-month" class="flex-calendar-nav-btn">← Vorheriger Monat</button>
+                    <div id="current-month-title" class="flex-calendar-title"></div>
+                    <button id="next-month" class="flex-calendar-nav-btn">Nächster Monat →</button>
+                </div>
+                <div class="flex-month-grid">
+                    <div class="flex-month-weekday">Mo</div>
+                    <div class="flex-month-weekday">Di</div>
+                    <div class="flex-month-weekday">Mi</div>
+                    <div class="flex-month-weekday">Do</div>
+                    <div class="flex-month-weekday">Fr</div>
+                    <div class="flex-month-weekday">Sa</div>
+                    <div class="flex-month-weekday">So</div>
+                </div>
+                <div id="month-grid" class="flex-month-grid"></div>
+            </div>
+        </div>
+
+        <div style="margin-top: 20px; text-align: center;">
+            <button id="back-to-employee" class="flex-back-btn">Zurück</button>
+            <button id="confirm-appointment" class="flex-confirm-btn">Termin buchen</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const servicesTree = {
+    "data": [
+        {
+            "id": "cat_01",
+            "name": "Friseur",
+            "children": [
+                {
+                    "id": "sub_01",
+                    "name": "Herren",
+                    "children": [
+                        {
+                            "id": "srv_001",
+                            "name": "Haarschnitt",
+                            "description": "Waschen, Schneiden, Föhnen",
+                            "duration_minutes": 45,
+                            "price": 39.90,
+                            "currency": "EUR",
+                            "is_active": true
+                        },
+                        {
+                            "id": "srv_002",
+                            "name": "Bartpflege",
+                            "description": "Trimmen und Konturen nachrasieren",
+                            "duration_minutes": 30,
+                            "price": 19.90,
+                            "currency": "EUR",
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "id": "sub_02",
+                    "name": "Damen",
+                    "children": [
+                        {
+                            "id": "srv_003",
+                            "name": "Farbbehandlung",
+                            "description": "Färben oder Tönen inkl. Beratung",
+                            "duration_minutes": 90,
+                            "price": 79.00,
+                            "currency": "EUR",
+                            "is_active": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "cat_02",
+            "name": "Kosmetik",
+            "children": [
+                {
+                    "id": "srv_004",
+                    "name": "Maniküre",
+                    "description": "Nagelpflege inkl. Lackieren",
+                    "duration_minutes": 40,
+                    "price": 29.90,
+                    "currency": "EUR",
+                    "is_active": true
+                }
+            ]
+        }
+    ]
+};
+
+const employeesData = {
+    "data": [
+        {
+            "id": "emp_001",
+            "name": "Anna Müller",
+            "title": "Friseurmeisterin",
+            "specialties": ["Haarschnitt", "Farbbehandlung"],
+            "image_url": null,
+            "is_active": true
+        },
+        {
+            "id": "emp_002",
+            "name": "Thomas Schmidt",
+            "title": "Friseur",
+            "specialties": ["Haarschnitt", "Bartpflege"],
+            "image_url": null,
+            "is_active": true
+        },
+        {
+            "id": "emp_003",
+            "name": "Sarah Weber",
+            "title": "Kosmetikerin",
+            "specialties": ["Maniküre", "Gesichtsbehandlung"],
+            "image_url": null,
+            "is_active": true
+        },
+        {
+            "id": "emp_004",
+            "name": "Michael Klein",
+            "title": "Barbier",
+            "specialties": ["Bartpflege", "Haarschnitt"],
+            "image_url": null,
+            "is_active": true
+        }
+    ]
+};
+
+// Verfügbare Termine (hardcoded - später von API)
+const availabilityData = {
+    "employee_id": "emp_001",
+    "dates": [
+        {
+            "date": "2024-12-15",
+            "slots": [
+                { "start_time": "09:00", "end_time": "09:30", "is_available": true },
+                { "start_time": "09:30", "end_time": "10:00", "is_available": true },
+                { "start_time": "10:00", "end_time": "10:30", "is_available": false },
+                { "start_time": "10:30", "end_time": "11:00", "is_available": false },
+                { "start_time": "11:00", "end_time": "11:30", "is_available": true },
+                { "start_time": "11:30", "end_time": "12:00", "is_available": true },
+                { "start_time": "12:00", "end_time": "12:30", "is_available": true },
+                { "start_time": "14:00", "end_time": "14:30", "is_available": true },
+                { "start_time": "14:30", "end_time": "15:00", "is_available": true },
+                { "start_time": "15:00", "end_time": "15:30", "is_available": false },
+                { "start_time": "15:30", "end_time": "16:00", "is_available": true },
+                { "start_time": "16:00", "end_time": "16:30", "is_available": true },
+                { "start_time": "16:30", "end_time": "17:00", "is_available": true }
+            ]
+        },
+        {
+            "date": "2024-12-16",
+            "slots": [
+                { "start_time": "09:00", "end_time": "09:30", "is_available": true },
+                { "start_time": "09:30", "end_time": "10:00", "is_available": true },
+                { "start_time": "10:00", "end_time": "10:30", "is_available": true },
+                { "start_time": "10:30", "end_time": "11:00", "is_available": true },
+                { "start_time": "11:00", "end_time": "11:30", "is_available": false },
+                { "start_time": "11:30", "end_time": "12:00", "is_available": false },
+                { "start_time": "14:00", "end_time": "14:30", "is_available": true },
+                { "start_time": "14:30", "end_time": "15:00", "is_available": true },
+                { "start_time": "15:00", "end_time": "15:30", "is_available": true },
+                { "start_time": "15:30", "end_time": "16:00", "is_available": true }
+            ]
+        },
+        {
+            "date": "2024-12-18",
+            "slots": [
+                { "start_time": "09:00", "end_time": "09:30", "is_available": false },
+                { "start_time": "09:30", "end_time": "10:00", "is_available": false },
+                { "start_time": "10:00", "end_time": "10:30", "is_available": true },
+                { "start_time": "10:30", "end_time": "11:00", "is_available": true },
+                { "start_time": "11:00", "end_time": "11:30", "is_available": true },
+                { "start_time": "14:00", "end_time": "14:30", "is_available": true },
+                { "start_time": "14:30", "end_time": "15:00", "is_available": true },
+                { "start_time": "15:00", "end_time": "15:30", "is_available": true }
+            ]
+        },
+        {
+            "date": "2024-12-20",
+            "slots": [
+                { "start_time": "09:00", "end_time": "09:30", "is_available": true },
+                { "start_time": "09:30", "end_time": "10:00", "is_available": true },
+                { "start_time": "10:00", "end_time": "10:30", "is_available": true },
+                { "start_time": "13:00", "end_time": "13:30", "is_available": true },
+                { "start_time": "13:30", "end_time": "14:00", "is_available": true },
+                { "start_time": "14:00", "end_time": "14:30", "is_available": true },
+                { "start_time": "14:30", "end_time": "15:00", "is_available": true }
+            ]
+        }
+    ]
+};
+
+// --- State ---
+let path = [];
+let selectedServices = new Map();
+let selectedEmployee = null;
+let selectedTimeSlot = null;
+let currentStep = "services"; // "services", "employee", "appointment"
+let calendarView = "day"; // "day" or "month"
+let currentDate = null; // Aktuell angezeigtes Datum
+
+// --- Rendering ---
+function render(nodes) {
+    const listEl = document.getElementById("service-list");
+    listEl.innerHTML = "";
+
+    nodes.forEach(node => {
+        if (node.is_active === false) return;
+
+        const card = document.createElement("div");
+        card.className = "flex-service-card";
+
+        if (node.children) {
+            card.innerHTML = `<div class="flex-service-name">${node.name}</div>`;
+            card.addEventListener("click", () => {
+                path.push(node);
+                render(node.children);
+                renderBreadcrumbs();
+            });
+        } else {
+            const checked = selectedServices.has(node.id) ? "checked" : "";
+            card.innerHTML = `
+                <input type="checkbox" class="flex-checkbox" ${checked}>
+                <div class="flex-service-content">
+                    <div class="flex-service-name">${node.name}</div>
+                    <div class="flex-service-description">${node.description}</div>
+                    <div class="flex-service-meta">
+                        Dauer: ${node.duration_minutes} Min<br>
+                        Preis: ${node.price.toFixed(2)} ${node.currency}
+                    </div>
+                </div>
+            `;
+
+            const checkbox = card.querySelector(".flex-checkbox");
+
+            // Klick auf Karte toggelt Haken
+            card.addEventListener("click", (e) => {
+                if (e.target !== checkbox) {
+                    checkbox.checked = !checkbox.checked;
+                }
+                toggleSelection(node, checkbox.checked);
+            });
+
+            // Klick auf Checkbox direkt
+            checkbox.addEventListener("change", (e) => {
+                toggleSelection(node, e.target.checked);
+            });
+        }
+
+        listEl.appendChild(card);
+    });
+
+    renderBreadcrumbs();
+}
+
+// --- Toggle Auswahl ---
+function toggleSelection(node, checked) {
+    if (checked) {
+        selectedServices.set(node.id, node);
+    } else {
+        selectedServices.delete(node.id);
+    }
+    renderSelected();
+}
+
+// --- Breadcrumbs ---
+function renderBreadcrumbs() {
+    const bcEl = document.getElementById("breadcrumbs");
+    bcEl.innerHTML = "";
+
+    const rootSpan = document.createElement("span");
+    rootSpan.textContent = "Start";
+    rootSpan.addEventListener("click", () => {
+        path = [];
+        render(servicesTree.data);
+    });
+    bcEl.appendChild(rootSpan);
+
+    path.forEach((node, idx) => {
+        const span = document.createElement("span");
+        span.textContent = node.name;
+        span.addEventListener("click", () => {
+            path = path.slice(0, idx + 1);
+            render(node.children);
+        });
+        bcEl.appendChild(span);
+    });
+}
+
+// --- Ausgewählte Dienstleistungen ---
+function renderSelected() {
+    const container = document.getElementById("selected-services");
+    const listEl = document.getElementById("selected-list");
+    listEl.innerHTML = "";
+
+    if (selectedServices.size === 0) {
+        container.style.display = "none";
+        return;
+    }
+
+    container.style.display = "block";
+    selectedServices.forEach(node => {
+        const item = document.createElement("div");
+        item.className = "flex-selected-item";
+        
+        const textSpan = document.createElement("span");
+        textSpan.textContent = node.name + " (" + node.duration_minutes + " Min, " + node.price.toFixed(2) + " " + node.currency + ")";
+        
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "flex-remove-btn";
+        removeBtn.textContent = "✕";
+        removeBtn.addEventListener("click", () => {
+            selectedServices.delete(node.id);
+            renderSelected();
+            render(path.length > 0 ? path[path.length - 1].children : servicesTree.data);
+        });
+        
+        item.appendChild(textSpan);
+        item.appendChild(removeBtn);
+        listEl.appendChild(item);
+    });
+}
+
+// --- Bestätigungsbutton ---
+document.getElementById("confirm-selection").addEventListener("click", () => {
+    if (selectedServices.size === 0) {
+        alert("Bitte wählen Sie mindestens eine Dienstleistung aus.");
+        return;
+    }
+    currentStep = "employee";
+    showStep(currentStep);
+    renderEmployees();
+});
+
+// --- Alle entfernen Button ---
+document.getElementById("clear-selection").addEventListener("click", () => {
+    selectedServices.clear();
+    renderSelected();
+    render(path.length > 0 ? path[path.length - 1].children : servicesTree.data);
+});
+
+// --- Mitarbeiter rendern ---
+function renderEmployees() {
+    const listEl = document.getElementById("employee-list");
+    listEl.innerHTML = "";
+
+    // Dienstleistungszusammenfassung anzeigen
+    renderServicesSummary();
+
+    // "Keine Präferenz" Option
+    const noPreferenceCard = document.createElement("div");
+    noPreferenceCard.className = "flex-employee-card";
+    const noPreferenceChecked = selectedEmployee === "no_preference" ? "checked" : "";
+    noPreferenceCard.innerHTML = `
+        <input type="checkbox" class="flex-employee-checkbox" ${noPreferenceChecked}>
+        <div class="flex-employee-info">
+            <div class="flex-employee-avatar">?</div>
+            <div class="flex-employee-details">
+                <div class="flex-employee-name">Keine Präferenz</div>
+                <div class="flex-employee-title">Erster verfügbarer Mitarbeiter</div>
+            </div>
+        </div>
+    `;
+    
+    const noPreferenceCheckbox = noPreferenceCard.querySelector(".flex-employee-checkbox");
+    
+    noPreferenceCard.addEventListener("click", (e) => {
+        if (e.target !== noPreferenceCheckbox) {
+            noPreferenceCheckbox.checked = !noPreferenceCheckbox.checked;
+        }
+        if (noPreferenceCheckbox.checked) {
+            selectedEmployee = "no_preference";
+            renderEmployees();
+        }
+    });
+    
+    noPreferenceCheckbox.addEventListener("change", (e) => {
+        if (e.target.checked) {
+            selectedEmployee = "no_preference";
+            renderEmployees();
+        }
+    });
+    
+    listEl.appendChild(noPreferenceCard);
+
+    // Mitarbeiter
+    employeesData.data.forEach(emp => {
+        if (!emp.is_active) return;
+
+        const card = document.createElement("div");
+        card.className = "flex-employee-card";
+        const empChecked = selectedEmployee === emp.id ? "checked" : "";
+
+        const initials = emp.name.split(" ").map(n => n[0]).join("");
+        
+        card.innerHTML = `
+            <input type="checkbox" class="flex-employee-checkbox" ${empChecked}>
+            <div class="flex-employee-info">
+                <div class="flex-employee-avatar">${initials}</div>
+                <div class="flex-employee-details">
+                    <div class="flex-employee-name">${emp.name}</div>
+                    <div class="flex-employee-title">${emp.title}</div>
+                    <div class="flex-employee-specialties">Spezialisiert auf: ${emp.specialties.join(", ")}</div>
+                </div>
+            </div>
+        `;
+
+        const checkbox = card.querySelector(".flex-employee-checkbox");
+        
+        card.addEventListener("click", (e) => {
+            if (e.target !== checkbox) {
+                checkbox.checked = !checkbox.checked;
+            }
+            if (checkbox.checked) {
+                selectedEmployee = emp.id;
+                renderEmployees();
+            }
+        });
+        
+        checkbox.addEventListener("change", (e) => {
+            if (e.target.checked) {
+                selectedEmployee = emp.id;
+                renderEmployees();
+            }
+        });
+
+        listEl.appendChild(card);
+    });
+}
+
+// --- Schritt wechseln ---
+function showStep(step) {
+    document.getElementById("step-services").classList.remove("active");
+    document.getElementById("step-employee").classList.remove("active");
+    document.getElementById("step-appointment").classList.remove("active");
+    document.getElementById("step-" + step).classList.add("active");
+}
+
+// --- Dienstleistungszusammenfassung auf Mitarbeiterseite ---
+function renderServicesSummary() {
+    const summaryList = document.getElementById("services-summary-list");
+    summaryList.innerHTML = "";
+
+    let totalDuration = 0;
+    let totalPrice = 0;
+
+    selectedServices.forEach(node => {
+        const item = document.createElement("div");
+        item.className = "flex-selected-item";
+        item.style.marginBottom = "5px";
+        
+        const textSpan = document.createElement("span");
+        textSpan.textContent = node.name + " (" + node.duration_minutes + " Min, " + node.price.toFixed(2) + " " + node.currency + ")";
+        
+        item.appendChild(textSpan);
+        summaryList.appendChild(item);
+
+        totalDuration += node.duration_minutes;
+        totalPrice += node.price;
+    });
+
+    // Gesamtsumme anzeigen
+    const totalItem = document.createElement("div");
+    totalItem.style.marginTop = "10px";
+    totalItem.style.fontWeight = "bold";
+    totalItem.style.paddingTop = "10px";
+    totalItem.style.borderTop = "2px solid #ddd";
+    totalItem.textContent = `Gesamt: ${totalDuration} Min, ${totalPrice.toFixed(2)} EUR`;
+    summaryList.appendChild(totalItem);
+}
+
+// --- Zurück Button ---
+document.getElementById("back-to-services").addEventListener("click", () => {
+    currentStep = "services";
+    showStep(currentStep);
+});
+
+// --- Mitarbeiter bestätigen ---
+document.getElementById("confirm-employee").addEventListener("click", () => {
+    if (!selectedEmployee) {
+        alert("Bitte wählen Sie einen Mitarbeiter aus oder wählen Sie 'Keine Präferenz'.");
+        return;
+    }
+    
+    currentStep = "appointment";
+    showStep(currentStep);
+    
+    // Ersten verfügbaren Tag finden
+    if (availabilityData.dates.length > 0) {
+        currentDate = availabilityData.dates[0].date;
+    }
+    
+    renderAppointmentSummary();
+    renderDayView();
+});
+
+// --- Terminzusammenfassung ---
+function renderAppointmentSummary() {
+    const summaryEl = document.getElementById("appointment-summary");
+    summaryEl.innerHTML = "";
+
+    // Mitarbeiter
+    const empName = selectedEmployee === "no_preference" 
+        ? "Keine Präferenz" 
+        : employeesData.data.find(e => e.id === selectedEmployee)?.name || "Unbekannt";
+    
+    const empDiv = document.createElement("div");
+    empDiv.style.marginBottom = "10px";
+    empDiv.innerHTML = `<strong>Mitarbeiter:</strong> ${empName}`;
+    summaryEl.appendChild(empDiv);
+
+    // Dienstleistungen
+    const servicesDiv = document.createElement("div");
+    servicesDiv.innerHTML = "<strong>Dienstleistungen:</strong>";
+    summaryEl.appendChild(servicesDiv);
+
+    let totalDuration = 0;
+    let totalPrice = 0;
+
+    selectedServices.forEach(node => {
+        const item = document.createElement("div");
+        item.style.marginLeft = "20px";
+        item.textContent = "• " + node.name + " (" + node.duration_minutes + " Min, " + node.price.toFixed(2) + " EUR)";
+        summaryEl.appendChild(item);
+        
+        totalDuration += node.duration_minutes;
+        totalPrice += node.price;
+    });
+
+    const totalDiv = document.createElement("div");
+    totalDiv.style.marginTop = "10px";
+    totalDiv.style.fontWeight = "bold";
+    totalDiv.innerHTML = `<strong>Gesamt:</strong> ${totalDuration} Min, ${totalPrice.toFixed(2)} EUR`;
+    summaryEl.appendChild(totalDiv);
+}
+
+// --- Tagesansicht rendern ---
+function renderDayView() {
+    const dateData = availabilityData.dates.find(d => d.date === currentDate);
+    
+    if (!dateData) {
+        document.getElementById("timeslot-list").innerHTML = "<p>Keine Termine verfügbar für diesen Tag.</p>";
+        return;
+    }
+
+    // Datum formatieren
+    const date = new Date(currentDate + "T00:00:00");
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById("current-day-title").textContent = date.toLocaleDateString('de-DE', options);
+
+    const listEl = document.getElementById("timeslot-list");
+    listEl.innerHTML = "";
+
+    dateData.slots.forEach(slot => {
+        const slotDiv = document.createElement("div");
+        slotDiv.className = "flex-timeslot " + (slot.is_available ? "available" : "blocked");
+
+        if (slot.is_available) {
+            const isChecked = selectedTimeSlot && 
+                selectedTimeSlot.date === currentDate && 
+                selectedTimeSlot.start_time === slot.start_time;
+            
+            slotDiv.innerHTML = `
+                <input type="checkbox" class="flex-timeslot-checkbox" ${isChecked ? "checked" : ""}>
+                <div class="flex-timeslot-time">${slot.start_time} - ${slot.end_time}</div>
+            `;
+
+            const checkbox = slotDiv.querySelector(".flex-timeslot-checkbox");
+
+            slotDiv.addEventListener("click", (e) => {
+                if (e.target !== checkbox) {
+                    checkbox.checked = !checkbox.checked;
+                }
+                if (checkbox.checked) {
+                    selectedTimeSlot = {
+                        date: currentDate,
+                        start_time: slot.start_time,
+                        end_time: slot.end_time
+                    };
+                    renderDayView();
+                } else {
+                    selectedTimeSlot = null;
+                }
+            });
+
+            checkbox.addEventListener("change", (e) => {
+                if (e.target.checked) {
+                    selectedTimeSlot = {
+                        date: currentDate,
+                        start_time: slot.start_time,
+                        end_time: slot.end_time
+                    };
+                    renderDayView();
+                } else {
+                    selectedTimeSlot = null;
+                }
+            });
+        } else {
+            slotDiv.innerHTML = `
+                <input type="checkbox" class="flex-timeslot-checkbox" disabled>
+                <div class="flex-timeslot-time">${slot.start_time} - ${slot.end_time} (Besetzt)</div>
+            `;
+        }
+
+        listEl.appendChild(slotDiv);
+    });
+}
+
+// --- Monatsansicht rendern ---
+function renderMonthView() {
+    const date = new Date(currentDate + "T00:00:00");
+    const year = date.getFullYear();
+    const month = date.getMonth();
+
+    const monthNames = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    document.getElementById("current-month-title").textContent = monthNames[month] + " " + year;
+
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startDay = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
+
+    const gridEl = document.getElementById("month-grid");
+    gridEl.innerHTML = "";
+
+    // Leere Zellen vor dem ersten Tag
+    for (let i = 0; i < startDay; i++) {
+        const emptyDiv = document.createElement("div");
+        emptyDiv.className = "flex-month-day empty";
+        gridEl.appendChild(emptyDiv);
+    }
+
+    // Tage des Monats
+    for (let day = 1; day <= lastDay.getDate(); day++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayData = availabilityData.dates.find(d => d.date === dateStr);
+        const hasAvailableSlots = dayData && dayData.slots.some(s => s.is_available);
+
+        const dayDiv = document.createElement("div");
+        dayDiv.className = "flex-month-day";
+        dayDiv.textContent = day;
+
+        if (hasAvailableSlots) {
+            dayDiv.classList.add("has-slots");
+            dayDiv.addEventListener("click", () => {
+                currentDate = dateStr;
+                calendarView = "day";
+                document.getElementById("view-day").classList.add("active");
+                document.getElementById("view-month").classList.remove("active");
+                document.getElementById("day-view").style.display = "block";
+                document.getElementById("month-view").style.display = "none";
+                renderDayView();
+            });
+        } else {
+            dayDiv.classList.add("no-slots");
+        }
+
+        gridEl.appendChild(dayDiv);
+    }
+}
+
+// --- View Toggle ---
+document.getElementById("view-day").addEventListener("click", () => {
+    calendarView = "day";
+    document.getElementById("view-day").classList.add("active");
+    document.getElementById("view-month").classList.remove("active");
+    document.getElementById("day-view").style.display = "block";
+    document.getElementById("month-view").style.display = "none";
+});
+
+document.getElementById("view-month").addEventListener("click", () => {
+    calendarView = "month";
+    document.getElementById("view-month").classList.add("active");
+    document.getElementById("view-day").classList.remove("active");
+    document.getElementById("day-view").style.display = "none";
+    document.getElementById("month-view").style.display = "block";
+    renderMonthView();
+});
+
+// --- Tag Navigation ---
+document.getElementById("prev-day").addEventListener("click", () => {
+    const currentIndex = availabilityData.dates.findIndex(d => d.date === currentDate);
+    if (currentIndex > 0) {
+        currentDate = availabilityData.dates[currentIndex - 1].date;
+        renderDayView();
+    }
+});
+
+document.getElementById("next-day").addEventListener("click", () => {
+    const currentIndex = availabilityData.dates.findIndex(d => d.date === currentDate);
+    if (currentIndex < availabilityData.dates.length - 1) {
+        currentDate = availabilityData.dates[currentIndex + 1].date;
+        renderDayView();
+    }
+});
+
+// --- Monat Navigation ---
+document.getElementById("prev-month").addEventListener("click", () => {
+    const date = new Date(currentDate + "T00:00:00");
+    date.setMonth(date.getMonth() - 1);
+    currentDate = date.toISOString().split('T')[0];
+    renderMonthView();
+});
+
+document.getElementById("next-month").addEventListener("click", () => {
+    const date = new Date(currentDate + "T00:00:00");
+    date.setMonth(date.getMonth() + 1);
+    currentDate = date.toISOString().split('T')[0];
+    renderMonthView();
+});
+
+// --- Zurück zu Mitarbeiter ---
+document.getElementById("back-to-employee").addEventListener("click", () => {
+    currentStep = "employee";
+    showStep(currentStep);
+});
+
+// --- Termin buchen ---
+document.getElementById("confirm-appointment").addEventListener("click", () => {
+    if (!selectedTimeSlot) {
+        alert("Bitte wählen Sie einen Zeitslot aus.");
+        return;
+    }
+
+    const services = Array.from(selectedServices.values()).map(s => s.name).join(", ");
+    const employeeName = selectedEmployee === "no_preference" 
+        ? "Keine Präferenz" 
+        : employeesData.data.find(e => e.id === selectedEmployee)?.name || "Unbekannt";
+    
+    const date = new Date(selectedTimeSlot.date + "T00:00:00");
+    const dateStr = date.toLocaleDateString('de-DE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    alert(`Termin gebucht!\n\nDatum: ${dateStr}\nUhrzeit: ${selectedTimeSlot.start_time} - ${selectedTimeSlot.end_time}\nMitarbeiter: ${employeeName}\nDienstleistungen: ${services}`);
+});
+
+// --- Initial render ---
+render(servicesTree.data);
+
+</script>
+
+</body>
+</html>

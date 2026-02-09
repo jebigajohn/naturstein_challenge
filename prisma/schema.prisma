@@ -34,19 +34,32 @@ model Service {
   @@index([categoryId])
 }
 
+model Employee {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(255)
+  profession   String        @db.VarChar(255)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+}
+
 model Appointment {
-  id            Int      @id @default(autoincrement())
+  id            Int       @id @default(autoincrement())
   serviceId     Int
-  customerName  String   @db.VarChar(255)
-  customerEmail String   @db.VarChar(255)
-  customerPhone String?  @db.VarChar(50)
-  date          DateTime @db.Date
-  startTime     String   @db.VarChar(5)
-  notes         String?  @db.Text
-  status        String   @default("pending") @db.VarChar(20)
-  createdAt     DateTime @default(now())
-  service       Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  employeeId    Int?
+  customerName  String    @db.VarChar(255)
+  customerEmail String    @db.VarChar(255)
+  customerPhone String?   @db.VarChar(50)
+  date          DateTime  @db.Date
+  startTime     String    @db.VarChar(5)
+  notes         String?   @db.Text
+  status        String    @default("confirmed") @db.VarChar(20)
+  createdAt     DateTime  @default(now())
+  service       Service   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  employee      Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
 
   @@index([serviceId])
+  @@index([employeeId])
   @@index([date])
 }

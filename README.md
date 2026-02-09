@@ -80,25 +80,35 @@ npm run dev
 | GET | `/api/appointments?date=&employeeId=` | Get blocked time slots |
 | POST | `/api/appointments` | Create appointment (409 on conflict) |
 
+## Testing
+
+```bash
+npm test          # Run Playwright E2E tests (headless)
+npm run test:ui   # Run with Playwright UI
+```
+
+Tests cover API routes (CRUD, conflict detection) and the full 5-step booking wizard UI.
+
+Requires: local database running and seeded, Chromium installed (`npx playwright install chromium`).
+
 ## Tech Stack
 
 - **Next.js 16** (App Router) with TypeScript
 - **Prisma 7** ORM with MariaDB driver adapter
-- **MariaDB 10.11** via Docker
+- **MariaDB 10.11** via Docker (local) / MySQL on Railway (production)
 - **Tailwind CSS 4** for styling
+- **Playwright** for E2E testing
 
-## Deployment (Vercel + Railway)
+## Deployment (Railway)
 
-### Railway (Database)
+Both the app and database are hosted on Railway.
 
-1. Create a MySQL service on Railway
-2. Note the connection details (host, user, password, database, port)
+### Setup
 
-### Vercel (App)
-
-1. Push to GitHub and connect the repo to Vercel
-2. Set environment variables in Vercel project settings:
-   - `DATABASE_URL` — `mysql://user:pass@host:port/db` (for Prisma Migrate)
-   - `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` — individual connection params
-3. Run `npx prisma migrate deploy` to apply migrations to production
-4. Deploy — Vercel auto-detects Next.js
+1. Connect your GitHub repo to Railway
+2. Add a **MySQL** service in your Railway project
+3. Set these env vars on the **app service** (use the MySQL service's connection details):
+   - `DATABASE_URL` — `mysql://user:pass@host:port/db`
+   - `MARIADB_URL` — `mariadb://user:pass@host:port/db`
+4. Run migrations: `DATABASE_URL=<your-url> npx prisma migrate deploy`
+5. Deploy — Railway auto-detects Next.js and runs `npm run build`

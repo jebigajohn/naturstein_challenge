@@ -19,6 +19,10 @@ npx prisma db seed                             # Seed categories, services & emp
 npm run dev                                    # Start dev server (localhost:3000)
 npm run build                                  # Production build
 npm run lint                                   # ESLint
+
+# Testing
+npm test                                       # Run Playwright tests (headless)
+npm run test:ui                                # Run Playwright tests with UI
 ```
 
 ## Architecture
@@ -59,8 +63,27 @@ npm run lint                                   # ESLint
 - Seed script uses `node --import tsx` (configured in `prisma.config.ts`)
 - Next.js 16 dynamic route params must be awaited: `const { id } = await params`
 
-## Deployment (Vercel + Railway)
+## Testing
 
-- **Database**: Railway MySQL — set `DATABASE_URL` (mysql://) and individual `DB_*` params
-- **App**: Vercel — auto-detects Next.js, set env vars in project settings
-- The `@prisma/adapter-mariadb` is MySQL-compatible and works with Railway MySQL
+Playwright E2E tests in `tests/` directory. Tests run against a local dev server (auto-started).
+
+- `tests/api.spec.ts` — API route tests (categories, employees, appointments CRUD, conflict detection)
+- `tests/booking-flow.spec.ts` — Full booking wizard UI tests (5-step flow, back navigation, slot blocking)
+
+Tests use far-future dates to avoid conflicts. The local database must be running and seeded.
+
+## Deployment (Railway)
+
+The app and database are both hosted on Railway, connected via GitHub repo.
+
+- **App service**: Auto-detected as Next.js, builds with `npm run build` (includes `prisma generate`)
+- **Database service**: MySQL on Railway
+
+### Required env vars on Railway app service
+
+- `DATABASE_URL` — `mysql://user:pass@host:port/db` (for Prisma Migrate)
+- `MARIADB_URL` — `mariadb://user:pass@host:port/db` (for runtime adapter)
+
+Or use individual params: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
+
+The `@prisma/adapter-mariadb` is MySQL-compatible and works with Railway MySQL.
